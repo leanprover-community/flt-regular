@@ -70,18 +70,6 @@ theorem exists_not_isPrincipal_and_isPrincipal_map_aux
     (IsIntegralClosure.algebraMap_injective B A L)).mpr
       ((map_ne_zero_iff _ (galRestrict A K L B σ).injective).mpr a.ne_zero))).symm
 
-theorem Ideal.isPrincipal_pow_finrank_of_isPrincipal_map [IsDedekindDomain A] {I : Ideal A}
-    (hI : (I.map (algebraMap A B)).IsPrincipal) : (I ^ finrank K L).IsPrincipal := by
-  have : IsDomain B := Function.Injective.isDomain _ (IsIntegralClosure.algebraMap_injective B A L)
-  have := IsIntegralClosure.isNoetherian A K L B
-  have := IsIntegralClosure.isDedekindDomain A K L B
-  have := IsIntegralClosure.isFractionRing_of_finite_extension A K L B
-  have : Module.IsTorsionFree A L := .trans_faithfulSMul A K L
-  have := IsIntegralClosure.isTorsionFree A L (A := B)
-  rw [IsFractionRing.finrank_eq A K B L, ← Ideal.relNorm_algebraMap,
-    ← (I.map (algebraMap A B)).span_singleton_generator, Ideal.relNorm_singleton]
-  exact ⟨⟨_, rfl⟩⟩
-
 /-- This is the first part of **Hilbert Theorem 94**, which states that if `L/K` is an unramified
   cyclic finite extension of number fields of odd prime degree,
   then there is an ideal that capitulates in `K`. -/
@@ -106,5 +94,7 @@ theorem dvd_card_classGroup_of_unramified_isCyclic {K L : Type}
   obtain ⟨I, hI, hI'⟩ := exists_not_isPrincipal_and_isPrincipal_map K L hKL hKL'
   have := Fact.mk hKL
   rw [hKL.dvd_iff_not_coprime]
-  exact fun h ↦ hI (Ideal.IsPrincipal.of_isPrincipal_pow_of_coprime h
-    (Ideal.isPrincipal_pow_finrank_of_isPrincipal_map hI'))
+  refine fun h ↦ hI (Ideal.IsPrincipal.of_isPrincipal_pow_of_coprime h ?_)
+  rw [IsFractionRing.finrank_eq (𝓞 K) K (𝓞 L) L, ← Ideal.relNorm_algebraMap,
+    ← (I.map (algebraMap (𝓞 K) (𝓞 L))).span_singleton_generator, Ideal.relNorm_singleton]
+  exact ⟨⟨_, rfl⟩⟩

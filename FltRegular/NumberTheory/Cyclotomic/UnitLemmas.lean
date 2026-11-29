@@ -29,10 +29,6 @@ local notation3 "η" => (hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne p)).uni
 set_option quotPrecheck false
 local notation "I" => (Ideal.span ({(η - 1 : 𝓞 K)} : Set (𝓞 K)) : Ideal (𝓞 K))
 
-theorem eq_one_mod_one_sub {A : Type*} [CommRing A] {t : A} :
-    algebraMap A (A ⧸ Ideal.span ({t - 1} : Set A)) t = 1 :=
-  (Ideal.Quotient.mk_eq_one_iff_sub_mem _).mpr (Ideal.mem_span_singleton_self _)
-
 variable [NumberField K] [IsCyclotomicExtension {p} ℚ K]
 
 include hζ in
@@ -59,7 +55,8 @@ theorem unit_inv_conj_not_neg_zeta_runity (u : (𝓞 K)ˣ) (n : ℕ) [Fact (p.Pr
     haveI := IsCyclotomicExtension.Rat.isCMField (S := {p}) K ⟨p, rfl, hp⟩
     u * (unitsComplexConj K u)⁻¹ ≠ -η ^ n := fun H ↦ by
   have hμ : algebraMap (𝓞 K) (𝓞 K ⧸ I) ((η : 𝓞 K) ^ n) = 1 := by
-    rw [map_pow, eq_one_mod_one_sub, one_pow]
+    rw [map_pow, Ideal.Quotient.algebraMap_eq,
+      (Ideal.Quotient.mk_eq_one_iff_sub_mem _).mpr (Ideal.mem_span_singleton_self _), one_pow]
   have hμ' : algebraMap (𝓞 K) (𝓞 K ⧸ I) ((η : 𝓞 K) ^ n) = -1 := by
     rw [← neg_eq_iff_eq_neg, ← map_neg, ← Units.val_pow_eq_pow_val, ← Units.val_neg, ← H]
     exact unit_inv_conj_not_neg_zeta_runity_aux hζ u hp

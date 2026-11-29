@@ -24,16 +24,13 @@ open Polynomial IsCyclotomicExtension.Rat
 
 variable (hp : p ≠ 2)
 
-lemma exists_zeta_sub_one_dvd_sub_Int (a : 𝓞 K) :
-    ∃ b : ℤ, (hζ.toInteger - 1 : 𝓞 K) ∣ a - b := by
-  have hdiv := hζ.subOneIntegralPowerBasis.exists_gen_dvd_sub a
-  rwa [hζ.subOneIntegralPowerBasis_gen] at hdiv
-
 include hp in
 lemma exists_dvd_pow_sub_Int_pow (a : 𝓞 K) : ∃ b : ℤ, ↑p ∣ a ^ p - (b : 𝓞 K) ^ p := by
   obtain ⟨ζ, hζ⟩ := IsCyclotomicExtension.exists_isPrimitiveRoot ℚ K (Set.mem_singleton p)
     hpri.out.ne_zero
-  obtain ⟨b, k, e⟩ := exists_zeta_sub_one_dvd_sub_Int hζ a
+  obtain ⟨b, hb⟩ := hζ.subOneIntegralPowerBasis.exists_gen_dvd_sub a
+  obtain ⟨k, e⟩ : (hζ.toInteger - 1 : 𝓞 K) ∣ a - b := by
+    rwa [hζ.subOneIntegralPowerBasis_gen] at hb
   obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hpri.out a (-b)
   obtain ⟨u, hu⟩ := (associated_zeta_sub_one_pow_prime _ hζ).symm
   rw [(hpri.out.odd_of_ne_two hp).neg_pow, ← sub_eq_add_neg, e, mul_pow, ← sub_eq_add_neg] at hr

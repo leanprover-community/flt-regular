@@ -38,9 +38,7 @@ theorem exists_pow_eq_of_zeta_sub_one_pow_dvd_sub_one {u : (𝓞 K)ˣ}
   have := isGalois_of_isSplittingField_X_pow_sub_C hζ' hirr L
   have := IsSplittingField.finiteDimensional L (X ^ p - C (u : K))
   have := isCyclic_of_isSplittingField_X_pow_sub_C hζ' hirr L
-  have : NumberField L :=
-    { to_charZero := charZero_of_injective_algebraMap (algebraMap K L).injective
-      to_finiteDimensional := Module.Finite.trans K L }
+  have : NumberField L := NumberField.of_module_finite K L
   have hKL : Module.finrank K L = p := finrank_of_isSplittingField_X_pow_sub_C hζ' hirr L
   have := KummersLemma.isUnramified hp hζ u hcong hu L
   have := dvd_card_classGroup_of_unramified_isCyclic (hKL.symm ▸ hpri.out) (hKL.symm ▸ hp)

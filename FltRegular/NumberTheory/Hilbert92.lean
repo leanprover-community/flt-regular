@@ -2,11 +2,10 @@ module
 
 public import FltRegular.NumberTheory.SystemOfUnits
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
-public import Mathlib.NumberTheory.Padics.PadicVal.Basic
-public import Mathlib.RingTheory.Henselian
-public import Mathlib.GroupTheory.FiniteAbelian.Basic
 public import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
+import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 
 @[expose] public section
 
@@ -100,7 +99,7 @@ lemma lemma2 [Module A G] (S : systemOfUnits p G s) (hs : S.IsFundamental)
   have := S'.isMaximal p hp G hf
   suffices Submodule.span A (Set.range S.units) < Submodule.span A (Set.range S'.units) by
     exact (hs.maximal' _ _ _ S').not_gt <| AddSubgroup.index_strictAnti ‹_›
-  rw [IsConcreteLE.lt_iff_le_and_exists]
+  rw [lt_iff_le_and_exists_mem_notMem]
   constructor
   · rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
@@ -112,9 +111,6 @@ lemma lemma2 [Module A G] (S : systemOfUnits p G s) (hs : S.IsFundamental)
   · refine ⟨g, Submodule.subset_span ⟨i, Function.update_self _ _ _⟩, ?_⟩
     rw [← Finsupp.range_linearCombination]
     rintro ⟨l, rfl⟩
-    let _ := (Algebra.id A).toModule
-    let _ : SMulZeroClass A A := SMulWithZero.toSMulZeroClass
-    let _ : Module A (Fin s →₀ A) := Finsupp.module (Fin s) A
     rw [← LinearMap.map_smul, ← sub_eq_zero,
       ← (Finsupp.linearCombination A S.units).map_sub] at hg
     have := DFunLike.congr_fun (linearIndependent_iff.mp S.linearIndependent _ hg) i
@@ -242,7 +238,7 @@ lemma isTors' [IsGalois k K] : Module.IsTorsionBySet ℤ[X]
     rw [← map_pow, ← map_pow, ← map_pow, ← Units.val_pow_eq_pow_val, ← map_pow,
       AlgEquiv.val_algHomUnitsEquiv_symm_apply, relativeUnitsMapHom_apply,
       addMonoidEndRingEquivInt_apply, AddHom.toFun_eq_coe,
-      LinearMap.coe_toAddHom, LinearEquiv.coe_coe, addMonoidHomLequivInt_apply,
+      LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap, addMonoidHomLequivInt_apply,
       AddMonoidHom.coe_toIntLinearMap, MulEquiv.monoidEnd_apply_apply, toMul_ofMul,
       relativeUnitsMap_mk]
   rw [← ofMul_prod, ← QuotientGroup.mk_prod, ofMul_eq_zero, QuotientGroup.eq_one_iff]
@@ -273,66 +269,22 @@ local notation "G" =>
   Additive (relativeUnitsWithGenerator p hp hKL σ hσ) ⧸
     AddCommGroup.torsion (Additive (relativeUnitsWithGenerator p hp hKL σ hσ))
 
-/-- The image of a unit in the torsion-free quotient of relative units. -/
-def unitToU (u : (𝓞 K)ˣ) : G := QuotientAddGroup.mk (Additive.ofMul <| QuotientGroup.mk u)
+/-- The homomorphism sending an additive unit to the torsion-free quotient of relative units. -/
+def unitToU : Additive (𝓞 K)ˣ →+ G :=
+  (QuotientAddGroup.mk' _).comp
+    (MonoidHom.toAdditive (QuotientGroup.mk' (MonoidHom.range
+      (Units.map (algebraMap (𝓞 k) (𝓞 K) : (𝓞 k) →* (𝓞 K))))))
 
 local notation "mkG" => unitToU p hp hKL σ hσ
 
-set_option backward.isDefEq.respectTransparency false in
-lemma unit_to_U_one : mkG 1 = 0 := by
-  rw [unitToU, QuotientGroup.mk_one, ofMul_one, QuotientAddGroup.mk_zero]
-
-set_option backward.isDefEq.respectTransparency false in
-lemma unit_to_U_mul (x y) : mkG (x * y) = mkG x + mkG y := by
-  rw [unitToU, unitToU, unitToU, QuotientGroup.mk_mul, ofMul_mul, QuotientAddGroup.mk_add]
-
-lemma unit_to_U_inv (x) : mkG (x⁻¹) = - mkG x := by
-  rw [eq_neg_iff_add_eq_zero, ← unit_to_U_mul, inv_mul_cancel, unit_to_U_one]
-
-lemma unit_to_U_div (x y) : mkG (x / y) = mkG x - mkG y := by
-  rw [div_eq_mul_inv, unit_to_U_mul, unit_to_U_inv, sub_eq_add_neg]
-
-lemma unit_to_U_prod {ι} (s : Finset ι) (f : ι → _) :
-    mkG (∏ i ∈ s, f i) = ∑ i ∈ s, mkG (f i) := by
-  classical
-  induction s using Finset.induction <;> simp [*, unit_to_U_one, unit_to_U_mul]
-
-lemma unit_to_U_pow (x) (n : ℕ) : mkG (x ^ n) = n • (mkG x) := by
-  induction n <;> simp [*, pow_succ, succ_nsmul, unit_to_U_one, unit_to_U_mul]
-
-lemma unit_to_U_zpow (x) (n : ℤ) : mkG (x ^ n) = n • (mkG x) := by
-  cases n <;> simp [unit_to_U_inv, unit_to_U_pow]
-
-set_option backward.isDefEq.respectTransparency false in
-lemma unit_to_U_map (x : (𝓞 k)ˣ) : mkG (Units.map (algebraMap (𝓞 k) (𝓞 K)) x) = 0 := by
-  delta unitToU
-  rw [QuotientAddGroup.eq_zero_iff]
+lemma unit_to_U_map (x : (𝓞 k)ˣ) :
+    mkG (Additive.ofMul (Units.map (algebraMap (𝓞 k) (𝓞 K)) x)) = 0 := by
+  simp only [unitToU, AddMonoidHom.coe_comp, Function.comp_apply, QuotientAddGroup.mk'_apply,
+    QuotientAddGroup.eq_zero_iff]
   convert zero_mem (AddCommGroup.torsion (Additive (relativeUnitsWithGenerator p hp hKL σ hσ)))
-  rw [ofMul_eq_zero, QuotientGroup.eq_one_iff]
-  exact ⟨_, rfl⟩
+  exact ofMul_eq_zero.mpr ((QuotientGroup.eq_one_iff _).mpr ⟨x, rfl⟩)
 
 variable [NumberField k]
-
-open Finset in
-lemma exists_pow_smul_eq_and_not_dvd
-    {ι : Type*} [Finite ι] (f : ι → ℤ) (hf : f ≠ 0) (p : ℕ) (hp : p ≠ 1) :
-    ∃ (n : ℕ) (f' : ι → ℤ), (f = p ^ n • f') ∧ ∃ i, ¬ ↑p ∣ f' i := by
-  cases nonempty_fintype ι
-  have : (univ.filter (f · ≠ 0)).Nonempty := by
-    simpa [filter_nonempty_iff, Function.ne_iff] using hf
-  obtain ⟨i, hfi, hi⟩ := exists_min_image _ (padicValInt p ∘ f) this
-  replace hfi : f i ≠ 0 := by simpa using hfi
-  let n := padicValInt p (f i)
-  have : ∀ j, (p : ℤ) ^ n ∣ f j := fun j ↦ if h : f j = 0 then h ▸ dvd_zero _ else
-    (pow_dvd_pow _ (hi _ (mem_filter.mpr ⟨mem_univ j, h⟩))).trans (padicValInt_dvd _)
-  simp_rw [← Nat.cast_pow] at this
-  choose f' hf' using this
-  refine ⟨n, f', funext hf', i, fun hi ↦ ?_⟩
-  have : (p : ℤ) ^ (n + 1) ∣ f i := by
-    rw [hf', pow_succ, Nat.cast_pow]
-    exact mul_dvd_mul_left _ hi
-  simp only [padicValInt_dvd_iff_of_ne_one hp, hfi, false_or] at this
-  lia
 
 include hp in
 lemma lh_pow_free_aux {M} [CommGroup M] [Module.Finite ℤ (Additive M)] (ν : M)
@@ -340,15 +292,16 @@ lemma lh_pow_free_aux {M} [CommGroup M] [Module.Finite ℤ (Additive M)] (ν : M
     (r) (hr : finrank ℤ (Additive M) < r) (η : Fin r → Additive M) :
     ∃ (a : ℤ) (ι : Fin r → ℤ) (i : Fin r),
       ∑ i, ι i • η i = a • (Additive.ofMul ν) ∧ ¬ ↑p ∣ ι i := by
-  obtain ⟨f, hf, hf'⟩ := Fintype.not_linearIndependent_iff.mp
-    (mt (LinearIndependent.fintype_card_le_finrank (R := ℤ) (b := η))
-      ((hr.trans_eq (Fintype.card_fin r).symm).not_ge))
-  obtain ⟨n, f', hf', i, hi⟩ := exists_pow_smul_eq_and_not_dvd f
-    (Function.ne_iff.mpr hf') p hp.ne_one
-  simp_rw [hf', Pi.smul_apply, smul_assoc, ← smul_sum] at hf
+  have hli : ¬ LinearIndependent ℤ η :=
+    mt LinearIndependent.fintype_card_le_finrank (by simpa using hr.not_ge)
+  simp only [linearIndependent_iff, not_forall] at hli
+  obtain ⟨f, hf, hf0⟩ := hli
+  obtain ⟨n, f', -, hf', i, hi⟩ :=
+    WfDvdMonoid.max_power_factor_of_finsupp' (Nat.prime_iff_prime_int.mp hp).irreducible hf0
+  rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp)] at hf
+  simp_rw [hf', mul_smul, ← Finset.smul_sum, ← Nat.cast_pow, natCast_zsmul] at hf
   obtain ⟨a, ha⟩ := hk _ _ hf
-  rw [← zpow_natCast] at ha
-  exact ⟨a, f', i, ha.symm, hi⟩
+  exact ⟨a, f', i, by rwa [← zpow_natCast, eq_comm] at ha, hi⟩
 
 include hp in
 lemma lh_pow_free' {M} [CommGroup M] [Module.Finite ℤ (Additive M)] (ν : M)
@@ -452,7 +405,8 @@ instance relativeUnitsModule : Module A G := by
   infer_instance
 
 lemma relativeUnitsModule_zeta_smul (x) :
-    (zeta p) • mkG x = mkG (Units.map (galRestrictHom (𝓞 k) k K (𝓞 K) σ) x) := by
+    (zeta p) • mkG (Additive.ofMul x) =
+      mkG (Additive.ofMul (Units.map (galRestrictHom (𝓞 k) k K (𝓞 K) σ) x)) := by
   let φ := (addMonoidEndRingEquivInt _
       (MulEquiv.monoidEnd _ <| relativeUnitsMap <| ((AlgEquiv.algHomUnitsEquiv _ _).symm σ).val))
   change QuotientAddGroup.mk ((Module.AEval'.of φ).symm <|
@@ -480,15 +434,13 @@ def unitlifts (S : systemOfUnits p G (NumberField.Units.rank k + 1)) :
   fun i ↦ Additive.ofMul (Additive.toMul (S.units i).out).out
 
 lemma unitlifts_spec (S : systemOfUnits p G (NumberField.Units.rank k + 1)) (i) :
-    mkG (Additive.toMul <| unitlifts p hp hKL σ hσ S i) = S.units i := by
-  delta unitToU unitlifts
-  simp only [toMul_ofMul]
-  exact (congrArg _ (Quotient.out_eq _)).trans (Quotient.out_eq _)
+    mkG (unitlifts p hp hKL σ hσ S i) = S.units i :=
+  (congrArg _ (Quotient.out_eq _)).trans (Quotient.out_eq _)
 
 lemma u_lemma2 (u v : (𝓞 K)ˣ) (hu : u = v / (σ v : K)) :
-    mkG u = (1 - zeta p : A) • mkG v := by
-  rw [sub_smul, one_smul, relativeUnitsModule_zeta_smul, ← unit_to_U_div]
-  congr
+    mkG (Additive.ofMul u) = (1 - zeta p : A) • mkG (Additive.ofMul v) := by
+  rw [sub_smul, one_smul, relativeUnitsModule_zeta_smul, ← map_sub, ← ofMul_div]
+  congr 2
   rw [eq_div_iff_mul_eq']
   ext
   simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, map_mul,
@@ -599,7 +551,8 @@ lemma almostHilbert92 (hpodd : p ≠ 2) : ∃ η : (𝓞 K)ˣ, Algebra.norm k (�
     induction i using Fin.lastCases <;>
       simp [NumberField.RingOfIntegers.coe_norm, NE, η, H2, N, H]
   · intro ε hε
-    refine hS.corollary p hp _ _ (finrank_G p hp hKL σ hσ) _ (ι ∘ Fin.castSucc) ?_ (mkG ε) ?_
+    refine hS.corollary p hp _ _ (finrank_G p hp hKL σ hσ) _ (ι ∘ Fin.castSucc) ?_
+      (mkG (Additive.ofMul ε)) ?_
     · by_contra hε'
       simp only [Function.comp_apply, not_exists, not_not] at hε'
       have : i ∉ Set.range Fin.castSucc := by rintro ⟨i, rfl⟩; exact ha' (hε' i)
@@ -641,14 +594,14 @@ lemma almostHilbert92 (hpodd : p ≠ 2) : ∃ η : (𝓞 K)ˣ, Algebra.norm k (�
             hε''coe, AlgEquiv.commutes] at hE
           rw [div_self (by simp)] at hE
           exact hp.one_lt.ne' (IsPrimitiveRoot.one_left_iff.mp (hE ▸ hν''))
-    · rw [← u_lemma2 p hp hKL σ hσ _ _ hε, unit_to_U_mul, toMul_sum, unit_to_U_prod,
-        Fin.sum_univ_castSucc]
-      simp only [Fin.snoc_castSucc, toMul_zsmul, unit_to_U_zpow, unitlifts_spec, Fin.snoc_last,
-        toMul_ofMul, RingHom.toMonoidHom_eq_coe, zpow_neg, unit_to_U_inv, Function.comp_apply,
-        unit_to_U_map, smul_zero, neg_zero, add_zero, add_eq_left, H2, H]
-      replace NE_p_pow := congr_arg mkG NE_p_pow
-      simp only [RingHom.toMonoidHom_eq_coe, unit_to_U_map, unit_to_U_pow, eq_comm, smul_eq_zero,
-        hp.ne_zero, false_or] at NE_p_pow
+    · rw [← u_lemma2 p hp hKL σ hσ _ _ hε]
+      simp only [J, ofMul_mul, ofMul_toMul, ofMul_zpow, map_add, map_sum, map_zsmul,
+        Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, unitlifts_spec,
+        RingHom.toMonoidHom_eq_coe, Function.comp_apply, unit_to_U_map, smul_zero, add_zero,
+        add_eq_left, H2, H]
+      replace NE_p_pow := (congr_arg (fun u ↦ mkG (Additive.ofMul u)) NE_p_pow).symm
+      simp only [RingHom.toMonoidHom_eq_coe, unit_to_U_map, ofMul_pow, map_nsmul,
+        nsmul_eq_zero_iff, hp.ne_zero, or_false] at NE_p_pow
       rw [NE_p_pow, smul_zero]
 
 end application

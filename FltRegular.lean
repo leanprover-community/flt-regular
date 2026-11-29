@@ -19,10 +19,6 @@ import FltRegular.NumberTheory.KummersLemma.KummersLemma
 import FltRegular.NumberTheory.RegularPrimes
 import FltRegular.NumberTheory.SystemOfUnits
 import FltRegular.NumberTheory.Unramified
-import FltRegular.SmallNumbers.Five.FLT5
-import FltRegular.SmallNumbers.Seven.FLT7
-import FltRegular.SmallNumbers.Seven.Seven
-import FltRegular.SmallNumbers.SmallNumbers
 
 /-!
 # Fermat's Last Theorem for regular primes

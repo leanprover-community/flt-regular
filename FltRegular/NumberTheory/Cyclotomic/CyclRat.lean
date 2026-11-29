@@ -43,46 +43,29 @@ theorem aux_lem_flt [Fact p.Prime] {x y z : ℤ} (H : x ^ p + y ^ p = z ^ p)
     ZMod.intCast_zmod_eq_zero_iff_dvd] at H
   exact caseI (H.mul_left _)
 
-theorem diff_of_roots [hp : Fact p.Prime] {η₁ η₂ : R}
-    (hη₁ : η₁ ∈ nthRootsFinset p 1) (hη₂ : η₂ ∈ nthRootsFinset p 1)
-    (hdiff : η₁ ≠ η₂) (hwlog : η₁ ≠ 1) :
-    ∃ u : Rˣ, η₁ - η₂ = u * (1 - η₁) := by
-  have h := isPrimitiveRoot_of_mem_nthRootsFinset Fact.out hη₁ hwlog
-  rcases h.nthRootsFinset_pairwise_associated_sub_one_sub_of_prime hp.out hη₁ hη₂ hdiff with
-    ⟨u, hu⟩
-  exact ⟨-u, by grind [Units.val_neg]⟩
-
-lemma fltIdeals_coprime2_lemma [Fact p.Prime] {x y : ℤ} {η₁ η₂ : R}
-    (hη₁ : η₁ ∈ nthRootsFinset p 1)
-    (hη₂ : η₂ ∈ nthRootsFinset p 1) (hdiff : η₁ ≠ η₂) (hp : IsCoprime x y)
-    (hp2 : ¬(p : ℤ) ∣ (x + y : ℤ)) (hwlog : η₁ ≠ 1) :
-    (fltIdeals p x y hη₁) ⊔ (fltIdeals p x y hη₂) = ⊤ := by
-  rw [fltIdeals, fltIdeals, Ideal.sup_eq_top_iff_isCoprime]
-  have hdvd : (1 - η₁ : R) ∣ p := by
-    rw [← neg_sub, neg_dvd]
-    exact sub_one_dvd_natCast_of_pow_eq_one
-      ((mem_nthRootsFinset (NeZero.pos p) 1).mp hη₁) hwlog
-  have hcop : IsCoprime (1 - η₁ : R) (x + y : R) := by
-    simpa only [map_add, eq_intCast] using
-      (((Nat.prime_iff_prime_int.mp Fact.out).coprime_iff_not_dvd.mpr hp2).map
-        (algebraMap ℤ R)).of_isCoprime_of_dvd_left hdvd
-  have hroot : IsCoprime (x + η₁ * y : R) (1 - η₁) := by
-    convert hcop.symm.add_mul_left_left (-y) using 1
-    ring
-  obtain ⟨u, hu⟩ := diff_of_roots hη₁ hη₂ hdiff hwlog
-  have hdiff : IsCoprime (x + η₁ * y : R) ((η₁ - η₂) * y) := by
-    rw [hu, mul_assoc, isCoprime_mul_unit_left_right u.isUnit]
-    exact hroot.mul_right (hp.intCast.add_mul_right_left η₁)
-  convert hdiff.neg_right.add_mul_right_right 1 using 1
-  ring
-
 theorem fltIdeals_coprime2 [Fact p.Prime] {x y : ℤ} {η₁ η₂ : R}
     (hη₁ : η₁ ∈ nthRootsFinset p 1) (hη₂ : η₂ ∈ nthRootsFinset p 1)
     (hdiff : η₁ ≠ η₂) (hp : IsCoprime x y)
     (hp2 : ¬(p : ℤ) ∣ (x + y : ℤ)) (hwlog : η₁ ≠ 1) :
     IsCoprime (fltIdeals p x y hη₁) (fltIdeals p x y hη₂) := by
-  simpa [Ideal.isCoprime_iff_add] using
-    fltIdeals_coprime2_lemma hη₁ hη₂ hdiff hp hp2 hwlog
+  rw [fltIdeals, fltIdeals, Ideal.isCoprime_span_singleton_iff]
+  have hdvd : (η₁ - 1 : R) ∣ p :=
+    sub_one_dvd_natCast_of_pow_eq_one ((mem_nthRootsFinset (NeZero.pos p) 1).mp hη₁) hwlog
+  have hcop : IsCoprime (η₁ - 1 : R) (x + y : R) := by
+    simpa only [map_add, eq_intCast] using
+      (((Nat.prime_iff_prime_int.mp Fact.out).coprime_iff_not_dvd.mpr hp2).map
+        (algebraMap ℤ R)).of_isCoprime_of_dvd_left hdvd
+  have hroot : IsCoprime (x + η₁ * y : R) (η₁ - 1) := by
+    convert hcop.symm.add_mul_left_left y using 1
+    ring
+  obtain ⟨u, hu⟩ :=
+    (isPrimitiveRoot_of_mem_nthRootsFinset Fact.out hη₁
+      hwlog).nthRootsFinset_pairwise_associated_sub_one_sub_of_prime Fact.out hη₁ hη₂ hdiff
+  have hdiff' : IsCoprime (x + η₁ * y : R) ((η₁ - η₂) * y) := by
+    rw [← hu, mul_right_comm, isCoprime_mul_unit_right_right u.isUnit]
+    exact hroot.mul_right (hp.intCast.add_mul_right_left η₁)
+  convert hdiff'.neg_right.add_mul_right_right 1 using 1
+  ring
 
 theorem fltIdeals_coprime (hpri : p.Prime) {x y z : ℤ}
     (H : x ^ p + y ^ p = z ^ p) {η₁ η₂ : R} (hxy : IsCoprime x y)
