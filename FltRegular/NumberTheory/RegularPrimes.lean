@@ -60,10 +60,4 @@ instance IsPrincipalIdealRing_of_IsCyclotomicExtension_two
     (cyclotomicFieldTwoEquiv ℚ L).toRingEquiv).trans Rat.ringOfIntegersEquiv
   IsPrincipalIdealRing.of_surjective F.symm.toRingHom F.symm.surjective
 
-theorem isRegularPrime_two : IsRegularPrime 2 := isRegularPrime_of_isPrincipalIdealRing 2
-
-theorem isRegularPrime_three : IsRegularPrime 3 :=
-  have := IsCyclotomicExtension.Rat.three_pid (CyclotomicField 3 ℚ)
-  isRegularPrime_of_isPrincipalIdealRing 3
-
 end TwoRegular
